@@ -2,21 +2,24 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Moon, Sun } from "lucide-react";
+import { Bolt, Moon, Sun, User2, Zap } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
 import {
-    Sidebar,
-    SidebarContent,
-    SidebarFooter,
-    SidebarGroup,
-    SidebarHeader,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarHeader,
 } from "@/components/ui/sidebar";
+import { SignInButton, UserButton, useUser } from "@clerk/nextjs";
+import UsageCreateProgress from "./UsageCreateProgress";
 
 export function AppSidebar() {
     const { resolvedTheme, setTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
+    const { user } = useUser();
 
     useEffect(() => {
         setMounted(true);
@@ -58,28 +61,52 @@ export function AppSidebar() {
                 )}
             </Button>
             </div>
-
+            {user ? (
             <Button className="mt-7 w-full" size="lg">
-            + New Chat
+                + New Chat
             </Button>
+            ) : (
+            <SignInButton>
+                <Button className="mt-7 w-full" size="lg">
+                Sign In
+                </Button>
+            </SignInButton>
+            )}
         </div>
 
         <SidebarContent>
             <SidebarGroup>
             <div className="px-3 py-2">
                 <h2 className="text-lg font-bold">Chats</h2>
-                <p className="text-sm text-muted-foreground">
-                Sign in to use multiple AI
-                </p>
+                {!user && (
+                    <p className="text-sm text-muted-foreground">
+                    Sign in to use multiple AI
+                    </p>
+                )}
             </div>
             </SidebarGroup>
         </SidebarContent>
 
         <SidebarFooter>
             <div className="mb-10 px-3">
-            <Button className="w-full" size="lg">
-                Sign In / Sign Up
-            </Button>
+            {!user ? (
+                <SignInButton mode="modal">
+                <Button className="w-full" size="lg">
+                    Sign In / Sign Up
+                </Button>
+                </SignInButton>
+            ) : (
+                <div>
+                <UsageCreateProgress />
+                <Button className="mb-3 w-full">
+                    <Zap />
+                    Upgrade Plan
+                </Button>
+                <Button className="flex w-full" variant="ghost">
+                    <User2 /> <h2>Setting</h2>
+                </Button>
+                </div>
+            )}
             </div>
         </SidebarFooter>
         </Sidebar>
