@@ -24,6 +24,7 @@ import { doc, updateDoc } from "firebase/firestore";
 import { db } from "@/config/FirebaseConfig"
 import Markdown from "react-markdown";
 import remarkGfm from 'remark-gfm'
+import { useSearchParams } from "next/navigation";
 
 function AIMultiModels() {
   const { user } = useUser();
@@ -31,6 +32,8 @@ function AIMultiModels() {
   const [aiModelList, setAiModelList] = useState(AiModelList);
   const { aiSelectModels, setAiSelectModels, messages, setMessages } =
     useContext(AiSelectModelContext);
+
+  
 
   const onToggleChange = (model, value) => {
     setAiModelList((prev) =>
