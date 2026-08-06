@@ -6,10 +6,29 @@ import React, { useContext, useEffect, useState } from "react";
 import AIMultiModels from "./AIMultiModels";
 import { AiSelectModelContext } from "@/context/AiSelectModelContext";
 import axios from "axios";
+import { v4 as uuidv4 } from 'uuid';
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { db } from "@/config/FirebaseConfig";
+import { useUser } from "@clerk/nextjs";
+import { useSearchParams } from "next/navigation";
 
 function ChatInput() {
     const [userInput,setUserInput] = useState("");
     const {aiSelectModels, setAiSelectModels, messages, setMessages}=useContext(AiSelectModelContext);
+    const { user } = useUser();
+    const [chatId, setChatId] = useState();
+    const params = useSearchParams();
+
+    useEffect(() => {
+    const chatIdParam = params.get("chatId");
+    if (chatIdParam) {
+        setChatId(chatIdParam);
+        GetMeassages(chatIdParam);
+    } else {
+        setMessages([]);
+        setChatId(uuidv4());
+    }
+}, [params]);
     
     //handleSend
     const handleSend = async () => {
@@ -92,9 +111,35 @@ function ChatInput() {
         });
     };
 
-    useEffect( () => {
-        console.log(messages);
-    }, [messages])
+    useEffect(() => {
+        if (messages && chatId) {
+            SaveMessages();
+        }
+    }, [messages, chatId]);
+
+    const SaveMessages = async () => {
+    if (!chatId) return;
+
+    const userEmail = user?.primaryEmailAddress?.emailAddress ?? null; // ✅ fallback to null instead of undefined
+
+    const docRef = doc(db, 'chatHistory', chatId);
+    await setDoc(docRef, {
+        chatId: chatId,
+        userEmail: userEmail,
+        messages: messages
+    }, { merge: true }); // ✅ merge so we don't wipe other fields on partial saves
+};
+
+    const GetMeassages = async (id) => {
+    if (!id) return;
+    console.log("INSIDE", id);
+    const docRef = doc(db, "chatHistory", id);
+    const docSnap = await getDoc(docRef);
+    const docData = docSnap.data();
+    if (docData) {
+        setMessages(docData.messages);
+    }
+};
 
     return (
         <div className="relative min-h-screen">

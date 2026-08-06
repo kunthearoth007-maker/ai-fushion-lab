@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Bolt, Moon, Sun, User2, Zap } from "lucide-react";
-
+import Link from "next/link";
+import { v4 as uuidv4 } from 'uuid';
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -14,10 +15,14 @@ import {
 } from "@/components/ui/sidebar";
 import { SignInButton, UserButton, useUser } from "@clerk/nextjs";
 import UsageCreateProgress from "./UsageCreateProgress";
+import { collection, getDocs, query, where } from "firebase/firestore";
+import { db } from "@/config/FirebaseConfig";
+import moment from "moment";
 
 export function AppSidebar() {
   const [resolvedTheme, setResolvedTheme] = useState("dark");
   const [mounted, setMounted] = useState(false);
+  const [chatHistory, setChatHistory] = useState([]);
   const { user } = useUser();
 
   useEffect(() => {
@@ -47,49 +52,84 @@ export function AppSidebar() {
     }
   };
 
-  // Prevent hydration mismatch
+  const GetChatHistory = async () => {
+    const q = query(
+      collection(db, "chatHistory"),
+      where("userEmail", "==", user?.primaryEmailAddress?.emailAddress),
+    );
+    const querySnapshot = await getDocs(q);
+    querySnapshot.forEach((doc) => {
+      console.log(doc.id, doc.data());
+      setChatHistory((prev) => [...prev, doc.data()]);
+    });
+  };
+
+  useEffect(() => {
+    user && GetChatHistory();
+  }, [user]);
+
   if (!mounted) {
     return null;
   }
 
+  const GetLastUserMessageFromChat = (chat) => {
+    const allMessages = Object.values(chat.messages ?? {}).flat();
+    const userMessages = allMessages.filter((msg) => msg.role === "user");
+
+    const lastUserMsg =
+      userMessages.length > 0
+        ? userMessages[userMessages.length - 1].content
+        : null;
+
+    const lastUpdated = chat.lastUpdated || Date.now();
+    const formattedDate = moment(lastUpdated).fromNow();
+
+    return {
+      chatId: chat.chatId,
+      message: lastUserMsg,
+      lastMsgDate: formattedDate,
+    };
+  };
+
   return (
     <Sidebar>
-      <SidebarHeader />
+      <SidebarHeader>
+        <div className="p-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 px-4 py-3">
+              <Image
+                src="/logo.svg"
+                alt="ANAJAK AI logo"
+                width={40}
+                height={40}
+                priority
+              />
+              <h2 className="text-xl font-bold">ANAJAK AI</h2>
+            </div>
 
-      <div className="p-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 px-4 py-3">
-            <Image
-              src="/logo.svg"
-              alt="ANAJAK AI logo"
-              width={40}
-              height={40}
-              priority
-            />
-            <h2 className="text-xl font-bold">ANAJAK AI</h2>
-          </div>
-
-          <Button variant="ghost" size="icon" onClick={toggleTheme}>
-            {resolvedTheme === "dark" ? (
-              <Sun className="h-5 w-5" />
-            ) : (
-              <Moon className="h-5 w-5" />
-            )}
-          </Button>
-        </div>
-        {user ? (
-          <Button className="mt-7 w-full" size="lg">
-            + New Chat
-          </Button>
-        ) : (
-          <SignInButton>
-            <Button className="mt-7 w-full" size="lg">
-              Sign In
+            <Button variant="ghost" size="icon" onClick={toggleTheme}>
+              {resolvedTheme === "dark" ? (
+                <Sun className="h-5 w-5" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
             </Button>
-          </SignInButton>
-        )}
-      </div>
-
+          </div>
+          {user ? (
+            <Link href={`/?chatId=${uuidv4()}`}>
+              <Button className="mt-7 w-full" size="lg">
+                + New Chat
+              </Button>
+            </Link>
+          ) : (
+            <SignInButton>
+              <Button className="mt-7 w-full" size="lg">
+                Sign In
+              </Button>
+            </SignInButton>
+          )}
+        </div>
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <div className="px-3 py-2">
@@ -99,6 +139,21 @@ export function AppSidebar() {
                 Sign in to use multiple AI
               </p>
             )}
+            {chatHistory.map((chat, index) => (
+              <Link href={"?chatId=" + chat.chatId} key={index}>
+                <div className="mt-2">
+                  <div className="hover:bg-gray-100 p-3 cursor-pointer">
+                    <h2 className="text-sm text-gray-400">
+                      {GetLastUserMessageFromChat(chat).lastMsgDate}
+                    </h2>
+                    <h2 className="text-lg line-clamp-1">
+                      {GetLastUserMessageFromChat(chat).message}
+                    </h2>
+                  </div>
+                  <hr className="my-1" />
+                </div>
+              </Link>
+            ))}
           </div>
         </SidebarGroup>
       </SidebarContent>
