@@ -1,29 +1,29 @@
 import axios from "axios";
 import { NextResponse } from "next/server";
-export async function POST(req) {
 
-        const {model,msg,parentModel} = await req.json();
-    
-    /* Send POST request using Axios */
+export async function POST(req) {
+  const { model, msg, parentModel } = await req.json();
+
+  try {
     const response = await axios.post(
-        "https://kravixstudio.com/api/v1/chat",
-        {
-        message: msg , // Messages to AI
-        aiModel: model,                     // Selected AI model
-        outputType: "text"                         // 'text' or 'json'
-        },
-        {
+      "https://kravixstudio.com/api/v1/chat",
+      { message: msg, aiModel: model, outputType: "text" },
+      {
         headers: {
-            "Content-Type": "application/json",     // Tell server we're sending JSON
-            "Authorization": "Bearer " + process.env.KRAVIXSTUDIO_API_KEY     // Replace with your API key
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + process.env.KRAVIXSTUDIO_API_KEY
         }
-        }
+      }
     );
-    
-    console.log(response.data); // Log API response
-    // make sure to Update User Token to Firebase
-    return NextResponse.json({
-        ...response.data,
-        model:parentModel
-        });
+
+    console.log("Kravix success:", response.data);
+    return NextResponse.json({ ...response.data, model: parentModel });
+
+  } catch (err) {
+    console.error("Kravix API error for model:", model, err.response?.data || err.message);
+    return NextResponse.json(
+      { error: err.response?.data || err.message },
+      { status: err.response?.status || 500 }
+    );
+  }
 }
