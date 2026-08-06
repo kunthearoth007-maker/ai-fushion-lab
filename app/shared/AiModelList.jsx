@@ -23,7 +23,7 @@ export default [
     subModel: [
       { name: "Gemini 2.5 Lite", premium: false, id: "gemini-2.5-flash-lite" },
       { name: "Gemini 2.5 Flash", premium: false, id: "gemini-2.5-flash" },
-      { name: "Gemini 2.5 Pro", premium: true, id: "Gemini 2.5 Pro" },
+      { name: "Gemini 2.5 Pro", premium: true, id: "gemini-2.5-pro" },
     ],
   },
   {
