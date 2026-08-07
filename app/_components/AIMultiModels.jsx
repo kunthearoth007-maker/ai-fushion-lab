@@ -21,10 +21,9 @@ import { Button } from "@/components/ui/button";
 import { AiSelectModelContext } from "@/context/AiSelectModelContext";
 import { useUser } from "@clerk/nextjs";
 import { doc, updateDoc } from "firebase/firestore";
-import { db } from "@/config/FirebaseConfig"
+import { db } from "@/config/FirebaseConfig";
 import Markdown from "react-markdown";
-import remarkGfm from 'remark-gfm'
-import { useSearchParams } from "next/navigation";
+import remarkGfm from "remark-gfm";
 
 function AIMultiModels() {
   const { user } = useUser();
@@ -32,8 +31,6 @@ function AIMultiModels() {
   const [aiModelList, setAiModelList] = useState(AiModelList);
   const { aiSelectModels, setAiSelectModels, messages, setMessages } =
     useContext(AiSelectModelContext);
-
-  
 
   const onToggleChange = (model, value) => {
     setAiModelList((prev) =>
@@ -54,6 +51,7 @@ function AIMultiModels() {
     const updatedModels = {
       ...aiSelectModels,
       [parentModel]: {
+        ...aiSelectModels[parentModel], // ← add this line
         modelId: value,
       },
     };

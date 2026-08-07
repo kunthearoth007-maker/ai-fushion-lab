@@ -23,6 +23,7 @@ export function AppSidebar() {
   const [resolvedTheme, setResolvedTheme] = useState("dark");
   const [mounted, setMounted] = useState(false);
   const [chatHistory, setChatHistory] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
   const { user } = useUser();
 
   useEffect(() => {
@@ -53,19 +54,39 @@ export function AppSidebar() {
   };
 
   const GetChatHistory = async () => {
-    const q = query(
-      collection(db, "chatHistory"),
-      where("userEmail", "==", user?.primaryEmailAddress?.emailAddress),
-    );
-    const querySnapshot = await getDocs(q);
-    querySnapshot.forEach((doc) => {
-      console.log(doc.id, doc.data());
-      setChatHistory((prev) => [...prev, doc.data()]);
-    });
+    if (!user?.primaryEmailAddress?.emailAddress) {
+      setChatHistory([]);
+      return;
+    }
+    
+    setIsLoading(true);
+    try {
+      const q = query(
+        collection(db, "chatHistory"),
+        where("userEmail", "==", user.primaryEmailAddress.emailAddress),
+      );
+      const querySnapshot = await getDocs(q);
+      const history = [];
+      querySnapshot.forEach((doc) => {
+        history.push({ id: doc.id, ...doc.data() });
+      });
+      // Sort by lastUpdated (most recent first)
+      history.sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0));
+      setChatHistory(history);
+    } catch (error) {
+      console.error("Error fetching chat history:", error);
+      setChatHistory([]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   useEffect(() => {
-    user && GetChatHistory();
+    if (user) {
+      GetChatHistory();
+    } else {
+      setChatHistory([]);
+    }
   }, [user]);
 
   if (!mounted) {
@@ -79,7 +100,7 @@ export function AppSidebar() {
     const lastUserMsg =
       userMessages.length > 0
         ? userMessages[userMessages.length - 1].content
-        : null;
+        : "Empty Chat";
 
     const lastUpdated = chat.lastUpdated || Date.now();
     const formattedDate = moment(lastUpdated).fromNow();
@@ -139,21 +160,31 @@ export function AppSidebar() {
                 Sign in to use multiple AI
               </p>
             )}
-            {chatHistory.map((chat, index) => (
-              <Link href={"?chatId=" + chat.chatId} key={index}>
-                <div className="mt-2">
-                  <div className="hover:bg-gray-100 p-3 cursor-pointer">
-                    <h2 className="text-sm text-gray-400">
-                      {GetLastUserMessageFromChat(chat).lastMsgDate}
-                    </h2>
-                    <h2 className="text-lg line-clamp-1">
-                      {GetLastUserMessageFromChat(chat).message}
-                    </h2>
+            {isLoading ? (
+              <p className="text-sm text-muted-foreground mt-2">
+                Loading chats...
+              </p>
+            ) : chatHistory.length === 0 ? (
+              <p className="text-sm text-muted-foreground mt-2">
+                No chat history
+              </p>
+            ) : (
+              chatHistory.map((chat, index) => (
+                <Link href={"?chatId=" + chat.chatId} key={chat.id || index}>
+                  <div className="mt-2">
+                    <div className="hover:bg-gray-100 dark:hover:bg-gray-800 p-3 cursor-pointer rounded-md transition-colors">
+                      <h2 className="text-xs text-muted-foreground">
+                        {GetLastUserMessageFromChat(chat).lastMsgDate}
+                      </h2>
+                      <h2 className="text-sm line-clamp-1 font-medium">
+                        {GetLastUserMessageFromChat(chat).message}
+                      </h2>
+                    </div>
+                    <hr className="my-1" />
                   </div>
-                  <hr className="my-1" />
-                </div>
-              </Link>
-            ))}
+                </Link>
+              ))
+            )}
           </div>
         </SidebarGroup>
       </SidebarContent>
@@ -168,13 +199,13 @@ export function AppSidebar() {
             </SignInButton>
           ) : (
             <div>
-              <UsageCreateProgress />
+              {/* <UsageCreateProgress />
               <Button className="mb-3 w-full">
                 <Zap />
                 Upgrade Plan
-              </Button>
+              </Button> */}
               <Button className="flex w-full" variant="ghost">
-                <User2 /> <h2>Setting</h2>
+                <User2 className="mr-2 h-4 w-4" /> <h2>Setting</h2>
               </Button>
             </div>
           )}
