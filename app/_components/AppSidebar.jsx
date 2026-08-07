@@ -58,7 +58,7 @@ export function AppSidebar() {
       setChatHistory([]);
       return;
     }
-    
+
     setIsLoading(true);
     try {
       const q = query(
@@ -70,7 +70,6 @@ export function AppSidebar() {
       querySnapshot.forEach((doc) => {
         history.push({ id: doc.id, ...doc.data() });
       });
-      // Sort by lastUpdated (most recent first)
       history.sort((a, b) => (b.lastUpdated || 0) - (a.lastUpdated || 0));
       setChatHistory(history);
     } catch (error) {
@@ -143,7 +142,7 @@ export function AppSidebar() {
               </Button>
             </Link>
           ) : (
-            <SignInButton>
+            <SignInButton mode="modal">
               <Button className="mt-7 w-full" size="lg">
                 Sign In
               </Button>
@@ -198,15 +197,18 @@ export function AppSidebar() {
               </Button>
             </SignInButton>
           ) : (
-            <div>
-              {/* <UsageCreateProgress />
-              <Button className="mb-3 w-full">
-                <Zap />
-                Upgrade Plan
-              </Button> */}
-              <Button className="flex w-full" variant="ghost">
-                <User2 className="mr-2 h-4 w-4" /> <h2>Setting</h2>
-              </Button>
+            <div className="flex items-center justify-between gap-2 rounded-md p-2 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+              <div className="flex items-center gap-2 min-w-0">
+                <UserButton afterSignOutUrl="/" />
+                <div className="flex flex-col min-w-0">
+                  <span className="text-sm font-medium line-clamp-1">
+                    {user.fullName || "Account"}
+                  </span>
+                  <span className="text-xs text-muted-foreground line-clamp-1">
+                    {user.primaryEmailAddress?.emailAddress}
+                  </span>
+                </div>
+              </div>
             </div>
           )}
         </div>
