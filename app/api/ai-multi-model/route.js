@@ -20,10 +20,13 @@ export async function POST(req) {
     return NextResponse.json({ ...response.data, model: parentModel });
 
   } catch (err) {
-    console.error("Kravix API error for model:", model, err.response?.data || err.message);
+    console.error("Kravix API error for model:", model);
+    console.error("Status:", err.response?.status);
+    console.error("Data:", JSON.stringify(err.response?.data));
+    console.error("Message:", err.message);
     return NextResponse.json(
       { error: err.response?.data || err.message },
       { status: err.response?.status || 500 }
     );
-  }
+}
 }
